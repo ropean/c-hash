@@ -5,13 +5,25 @@ on:
     workflows: ['Build and Release']
     types:
       - completed
+  # By hand, for a release that exists already
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag (e.g. v1.2.3)'
+        required: true
+        type: string
+      dry_run:
+        description: 'Only check, do not change the bucket'
+        type: boolean
+        default: true
 
 jobs:
   update-scoop:
-    if: ${{ github.event.workflow_run.conclusion == 'success' }}
-    uses: ropean/scoop-ropean/.github/workflows/update-scoop-call.yml@main
+    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
+    uses: ropean/scoop/.github/workflows/update-scoop-call.yml@main
     with:
-      tag: ${{ github.event.workflow_run.head_branch }}
+      tag: ${{ inputs.tag || github.event.workflow_run.head_branch }}
+      dry_run: ${{ inputs.dry_run || false }}
 
       app_name: 'c-hash'
       exe_name: 'c-hash.exe'
@@ -24,7 +36,6 @@ jobs:
       license_url: 'https://github.com/ropean/c-hash/blob/main/LICENSE'
 
       shortcut_name: 'C Hash'
-      shortcut_description: 'File hashing utility'
 
       notes: 'Windows C++ GUI hasher, computes SHA-256 via Windows CNG with streamed I/O and a minimal Win32 UI.'
 
